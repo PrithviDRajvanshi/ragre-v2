@@ -1177,3 +1177,9 @@ dialog .stack {
     transition: none !important;
   }
 }
+.guide .btn {
+  text-decoration: none;
+}
+.guide a.btn.primary {
+  color: white;
+}

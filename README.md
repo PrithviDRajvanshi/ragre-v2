@@ -2,6 +2,10 @@
 
 RAGRE measures how well a retrieval system ranks labelled documents. It saves the configuration, ranked hits and timings of each run. Open a claim to see which documents were missed, compare compatible runs or gate a build with the CLI. Answer generation and model training are outside its scope.
 
+## User manual
+
+[Read the illustrated manual](MANUAL.md) or [download the PDF](public/RAGRE-V2-Manual.pdf). Import the [Help Desk practice dataset](public/examples/help-desk.zip) to run two short evaluations without an API key. The guide walks through the results claim by claim.
+
 ## Ten-minute quick start
 
 Use Node.js 24 LTS, npm and Docker Compose v2. Allow outbound access to npm, Docker Hub, TU Darmstadt and Hugging Face. Start in the directory containing package.json.
@@ -103,3 +107,8 @@ The [BEIR paper](https://arxiv.org/html/2104.08663) reports BM25 nDCG@10 of 0.66
 The [BEIR catalogue](https://github.com/beir-cellar/beir) supplies the archive links. The paper lists [SciFact](https://github.com/allenai/scifact) as CC BY-NC 2.0 and identifies no original licence for [NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/). The [SciFact](https://huggingface.co/datasets/BeIR/scifact) and [NFCorpus](https://huggingface.co/datasets/BeIR/nfcorpus) mirror cards label both CC BY-SA 4.0. No corpus text or model weights are bundled. Hosted views withhold built-in query text and titles by default. Verify rights before enabling SHOW_PUBLIC_TEXT, using third-party services or redistributing content. Review upstream model licences too.
 
 This beta builds on [RAGRE v1](https://github.com/PrithviDRajvanshi/RAGRE). See LICENSE for the code licence. The included setup targets a single server. Test live GitHub sign-in, provider billing, network controls and data rights in your own environment before a public rollout.
+
+
+## Maintain the manual
+
+Edit MANUAL.md and the screenshots in docs/images. With Pandoc and Playwright Chromium installed, run `node scripts/manual.mjs` from the repository root. Set CHROMIUM_PATH if using a system browser. Review the PDF in public/ and run `npm run build` to refresh the downloads in the app.

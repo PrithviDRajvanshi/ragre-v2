@@ -435,6 +435,18 @@ export function Manual() {
       sub="Measure the ranked documents returned by search. Answer generation is outside this evaluation."
     >
       <section className="pad guide">
+        <div className="actions">
+          <a className="btn primary" href="/RAGRE-V2-Manual.pdf" download>
+            Download full manual (PDF)
+          </a>
+          <a className="btn" href="/examples/help-desk.zip" download>
+            Download practice dataset
+          </a>
+        </div>
+        <p>
+          Follow the Help Desk exercise in the full manual to compare Full-text and BM25 on four labelled
+          questions without an API key.
+        </p>
         <h2>Run your first evaluation</h2>
         <p>
           Choose a version in <a href="#datasets">Datasets</a>, open <a href="#new">New run</a>, leave
