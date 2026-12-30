@@ -1,0 +1,8 @@
+{
+  "rules": [
+    { "metric": "ndcg@10", "type": "min", "value": 0.6 },
+    { "metric": "recall@5", "type": "max_drop", "value": 0.02 },
+    { "metric": "p95_ms", "type": "max_increase_pct", "value": 50 },
+    { "metric": "error_rate", "type": "max", "value": 0.01 }
+  ]
+}
