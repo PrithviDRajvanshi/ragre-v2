@@ -1,3 +1,4 @@
+import { Allowance } from './Access'
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, Database, Plus, Trash2, Upload, Box } from 'lucide-react'
 import {
@@ -68,10 +69,16 @@ export function Datasets() {
       title="Datasets"
       sub="Each import is an immutable version of your corpus, queries and relevance labels."
       actions={
-        <button className="btn primary" disabled={demo} onClick={() => set(!open)}>
-          <Upload size={16} />
-          Import dataset
-        </button>
+        demo ? (
+          <a className="btn primary" href="#login">
+            Sign in to import
+          </a>
+        ) : (
+          <button className="btn primary" onClick={() => set(!open)}>
+            <Upload size={16} />
+            Import dataset
+          </button>
+        )
       }
     >
       <Demo />
@@ -358,13 +365,25 @@ export function Models() {
       title="Models"
       sub="Prepare reusable document vectors for dense and hybrid search."
       actions={
-        <button className="btn primary" disabled={demo} onClick={() => toggle(!open)}>
-          <Plus size={18} />
-          Add model
-        </button>
+        demo ? (
+          <a className="btn primary" href="#login">
+            Sign in to connect
+          </a>
+        ) : (
+          <>
+            <a className="btn" href="#bot">
+              Connect RAG bot
+            </a>
+            <button className="btn primary" onClick={() => toggle(!open)}>
+              <Plus size={18} />
+              Add model
+            </button>
+          </>
+        )
       }
     >
       <Demo />
+      <Allowance />
       {open && !demo && (
         <section className="form pad">
           <h2>Add embedding model</h2>
@@ -421,11 +440,13 @@ export function Models() {
 export function Wizard() {
   const { datasets, defaultId, dataset, models, demo, reload, mode } = useApp()
   const [rerank, enable] = useState(false)
+  const bot = location.hash === '#bot'
+  const steps = bot ? ['Dataset', 'Endpoint', 'Review'] : ['Dataset', 'Model', 'Strategy', 'Review']
   const [, preset, modelId, size, overlap] = location.hash.split('/')
-  const [step, next] = useState(0),
+  const [stage, next] = useState(0),
     [d, set] = useState(preset || defaultId),
     [model, choose] = useState(modelId || ''),
-    [s, pick] = useState(modelId ? 'dense' : 'bm25'),
+    [s, pick] = useState(bot ? 'external' : modelId ? 'dense' : 'bm25'),
     [top, limit] = useState(10),
     [cuts, cut] = useState('1, 5, 10'),
     [c, fuse] = useState(60),
@@ -436,6 +457,7 @@ export function Wizard() {
     [confirmed, confirm] = useState(false),
     [error, warn] = useState(''),
     [busy, wait] = useState(false)
+  const step = bot && stage > 0 ? stage + 1 : stage
   const dense = ['dense', 'hybrid'].includes(s)
   const config = {
     reranker: rerank && s !== 'external' ? 'Xenova/ms-marco-MiniLM-L-6-v2' : undefined,
@@ -464,18 +486,23 @@ export function Wizard() {
   const data = dataset(d)
   const missing = check.counts?.missing
   return (
-    <Page title="New run" sub="Configure a retrieval evaluation." actions={<a href="#runs">Cancel</a>}>
+    <Page
+      title={bot ? 'Connect RAG bot' : 'New run'}
+      sub="Configure a retrieval evaluation."
+      actions={<a href="#runs">Cancel</a>}
+    >
       <Demo />
+      <Allowance />
       <section className="wizard pad">
         <div className="steps">
-          {['Dataset', 'Model', 'Strategy', 'Review'].map((n, i) => (
+          {steps.map((n, i) => (
             <button
               key={i}
-              disabled={i > step || demo}
-              className={step === i ? 'current' : ''}
+              disabled={i > stage || demo}
+              className={stage === i ? 'current' : ''}
               onClick={() => next(i)}
             >
-              <b>{i < step ? '✓' : i + 1}</b>
+              <b>{i < stage ? '✓' : i + 1}</b>
               {n}
             </button>
           ))}
@@ -517,33 +544,40 @@ export function Wizard() {
           )}
           {step === 2 && (
             <>
-              <h2>Retrieval strategy</h2>
-              <div className="choices">
-                {Object.keys(strategies).map((k) => (
-                  <button
-                    key={k}
-                    disabled={!model && ['dense', 'hybrid'].includes(k)}
-                    className={s === k ? 'chosen' : ''}
-                    onClick={() => pick(k)}
-                  >
-                    <Strategy s={k} />
-                    {strategies[k]}
-                  </button>
-                ))}
-              </div>
-              <p>
-                {
-                  (
+              {bot ? (
+                <h2>Connect your retriever</h2>
+              ) : (
+                <>
+                  <h2>Retrieval strategy</h2>
+                  <div className="choices">
+                    {Object.keys(strategies).map((k) => (
+                      <button
+                        key={k}
+                        disabled={!model && ['dense', 'hybrid'].includes(k)}
+                        className={s === k ? 'chosen' : ''}
+                        onClick={() => pick(k)}
+                      >
+                        <Strategy s={k} />
+                        {strategies[k]}
+                      </button>
+                    ))}
+                  </div>
+                  <p>
                     {
-                      dense: 'Exact pgvector cosine similarity.',
-                      keyword: 'PostgreSQL full-text search using ts_rank_cd.',
-                      hybrid: 'Dense and Postgres full-text results combined by reciprocal rank fusion.',
-                      bm25: 'Okapi BM25 · k1 = 1.2, b = 0.75.',
-                      external: 'Send each query to your HTTP search service.',
-                    } as any
-                  )[s]
-                }
-              </p>
+                      (
+                        {
+                          dense: 'Exact pgvector cosine similarity.',
+                          keyword: 'PostgreSQL full-text search using ts_rank_cd.',
+                          hybrid:
+                            'Dense and Postgres full-text results combined by reciprocal rank fusion.',
+                          bm25: 'Okapi BM25 · k1 = 1.2, b = 0.75.',
+                          external: 'Send each query to your HTTP search service.',
+                        } as any
+                      )[s]
+                    }
+                  </p>
+                </>
+              )}
               {s === 'hybrid' && (
                 <label>
                   RRF constant
@@ -551,10 +585,29 @@ export function Wizard() {
                 </label>
               )}
               {s === 'external' ? (
-                <label>
-                  Search endpoint
-                  <input value={url} onChange={(e) => address(e.target.value)} />
-                </label>
+                <>
+                  <label>
+                    RAG bot retrieval endpoint
+                    <input
+                      type="url"
+                      value={url}
+                      placeholder="https://example.com/search"
+                      onChange={(e) => address(e.target.value)}
+                    />
+                  </label>
+                  <p>
+                    RAGRE sends each query to this endpoint. Return ranked document IDs from the selected
+                    dataset. Add a bearer token on the review step if required.
+                  </p>
+                  <details>
+                    <summary>Request and response format</summary>
+                    <pre>
+                      {
+                        'POST · application/json\n{"query":"reset password","topK":10}\n\nResponse\n{"results":[{"id":"d1","score":0.92}]}'
+                      }
+                    </pre>
+                  </details>
+                </>
               ) : (
                 <ChunkFields value={chunk} set={split} />
               )}
@@ -618,18 +671,18 @@ export function Wizard() {
             </>
           )}
           <div className="line">
-            <button className="btn" disabled={!step} onClick={() => next(step - 1)}>
+            <button className="btn" disabled={!step} onClick={() => next(stage - 1)}>
               Back
             </button>
             {step < 3 ? (
               <button
                 className="btn primary"
-                disabled={!data}
+                disabled={!data || (step === 2 && s === 'external' && !url.trim())}
                 onClick={() => {
                   warn('')
                   confirm(false)
                   secret('')
-                  next(step + 1)
+                  next(stage + 1)
                 }}
               >
                 Continue <ArrowRight size={16} />

@@ -49,6 +49,7 @@ export async function preflight(owner: string, raw: unknown) {
   if (cfg.reranker && (!local || embedding || cfg.strategy === 'external' || cfg.topK > 50))
     throw new Problem('Use reranking locally with a built-in strategy and top K at most 50.')
   if (cfg.chunk && !embedding && !['dense', 'hybrid'].includes(cfg.strategy)) {
+    delete cfg.model
     const check = await progress(cfg)
     if (check.expected > 200000) throw new Problem('Choose larger chunks. Maximum 200,000 chunks.')
   }
@@ -95,7 +96,7 @@ export async function enqueue(owner: string, raw: unknown, key = '', confirm = f
     await tx(async (c) => {
       if (!local && owner !== 'public') {
         const usage = await c.query(
-          'insert into usage values($1,current_date,1) on conflict(owner,day) do update set count=usage.count+1 returning count',
+          "insert into usage values($1,(now() at time zone 'UTC')::date,1) on conflict(owner,day) do update set count=usage.count+1 returning count",
           [owner],
         )
         if (usage.rows[0].count > limits.runs) throw new Problem('Daily job limit reached', 429)

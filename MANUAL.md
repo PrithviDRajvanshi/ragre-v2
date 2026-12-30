@@ -42,7 +42,7 @@ Use the moon or sun beside **Menu** to switch between light and dark mode. Your 
 
 ## Your first two runs
 
-Try this exercise in a writable workspace. It uses four short support documents, needs no embedding model and makes no paid API calls. Allow a few minutes. In demo mode, use the existing runs or switch to a local installation.
+Choose **Try it yourself** for a browser-only search. For this four-document exercise, select **Sign in** and choose an available provider, or use a local workspace. No paid API calls are needed.
 
 ### 1. Import the exercise
 
@@ -334,11 +334,11 @@ The example workflow is `.github/workflows/ragre-gate.example.yml`. On a reposit
 
 Open **Actions → Retrieval gate → Run workflow**. Enter the baseline and candidate IDs. This template uses manual dispatch. To block merges, connect the command to your trusted candidate-producing pipeline and require the resulting check in branch protection.
 
-**Access boundary.** The CLI can read public and single-user local runs in local mode, and public runs in hosted mode. It does not inherit a browser’s GitHub session. Keep database credentials out of workflow files and untrusted fork jobs.
+**Access boundary.** The CLI can read public and single-user local runs in local mode, and public runs in hosted mode. It does not inherit a browser session. Keep database credentials out of workflow files and untrusted fork jobs.
 
 ## Connect an external search service
 
-Choose **New run → No embedding model → External**. Enter your search URL. Supply an optional bearer token at review. Your service must already index the same corpus using the exact document IDs in the relevance labels.
+Choose **Models → Connect RAG bot**. Select a dataset and enter your search URL. Supply an optional bearer token at review. Your service must already index the same corpus using the exact document IDs in the relevance labels.
 
 ### Request and response
 
@@ -408,31 +408,31 @@ Open <http://127.0.0.1:3000/health> and look for “ok”. Run `npm test` for th
 
 ## Hosting and privacy
 
-Choose an access mode with `AUTH_MODE`. Copy `.env.example` to `.env` for local settings. Keep secrets, private uploads, database backups and cached model files out of Git.
+### Find your workspace
 
-| Mode | Who can act | Operating rule |
-| --- | --- | --- |
-| none | Anyone who can reach the server has the same local account. | Keep it on loopback or an owner-authenticated private network. Local endpoints are allowed. |
-| demo | Visitors can read public records. | Seed the database before starting. No worker accepts visitor jobs. |
-| github | Visitors can browse public runs. Signed-in users own private data and jobs. | Use HTTPS and a trusted reverse proxy. Local models and local reranking are disabled. |
+**Try it yourself** compares word overlap and BM25 on four example articles in your browser. Change the question and expected article, then select **Run evaluation**. This trial uses no credits.
 
-### Configure GitHub sign-in
+Choose **Sign in** to save work. Return with the same Google or GitHub account each time. The providers create separate workspaces even if you use the same email address. Sign out through **Menu** on a shared computer. **Owner access** opens a separate workspace for the operator.
 
-1. Register a GitHub OAuth app with the callback at your public origin followed by `/auth/callback`. Set `PUBLIC_URL` to the exact HTTPS origin with no trailing slash.
-2. Supply `GITHUB_ID`, `GITHUB_SECRET` and a random `SESSION_SECRET` of at least 32 characters. Set `AUTH_MODE=github` and configure a separate hosted database.
-3. Build and seed, then start behind one trusted TLS proxy. Check the forwarded protocol, anonymous read-only behaviour and isolation between two real accounts before launch.
+### Share a benchmark
 
-GitHub OAuth requests read:user. PostgreSQL stores sessions. Cookies are secure, HTTP-only and SameSite=Lax. App sign-in is independent of permission to push code to a repository.
+Open one of your finished runs. Select **Share report**, write a public title, then select **Create public link → Copy link**. Anyone with that link can see the title, publication time, strategy, retrieval depth, counts, status and aggregate scores. Keep private names out of the title. Dataset text, queries, individual hits, credentials and endpoints stay private.
 
-### Defaults and data rights
+Select **Manage public report → Revoke link** to stop new views. Deleting the run also disables the link. Anyone who has already copied the results keeps that copy.
 
-Hosted defaults allow 10,000 documents and 1,000 labelled queries per version, five private dataset versions per user and 20 jobs per user per database day. Embedding jobs consume the same daily allowance. See MAX_DOCS, MAX_QUERIES, MAX_DATASETS and MAX_RUNS in the environment example.
+### Allowance and data rights
+
+Hosted defaults allow five private datasets, each with up to 10,000 documents and 1,000 labelled queries. Vercel uploads allow 4.4 MB total. Each account gets 20 jobs per day. Every accepted evaluation or embedding job counts, including failures and cancellations. The counter resets at midnight UTC. External services may charge separately.
+
+### Operator settings
+
+Keep `AUTH_MODE=none` on loopback. Use `demo` for public samples only. For hosted sign-in, use HTTPS, set `PUBLIC_URL` and a random `SESSION_SECRET`. Mode `owner` adds a separate `RAGRE_OWNER_KEY`. Configure Google through `NEON_AUTH_BASE_URL` and trust the site origin in Neon. GitHub requires `GITHUB_ID`, `GITHUB_SECRET` and a callback at `/auth/callback`. Mode `github` omits owner access. See README for deployment steps.
 
 Hosted views withhold built-in claim text and document titles by default. The [BEIR paper](https://arxiv.org/html/2104.08663) and the mirror cards for [SciFact](https://huggingface.co/datasets/BeIR/scifact) and [NFCorpus](https://huggingface.co/datasets/BeIR/nfcorpus) differ on licensing. Verify the applicable rights before enabling SHOW_PUBLIC_TEXT, redistributing content or sending data to a provider.
 
 ## Behind the interface
 
-The React interface calls a Node.js and Express API. Zod checks the run configuration. PostgreSQL holds the data, jobs and results. An in-process worker claims one job at a time and calls the selected retriever. The API responds with a job ID before the evaluation completes. The interface refreshes progress while work is active.
+React calls an Express API backed by PostgreSQL. The API returns a job ID. The interface refreshes progress while Vercel or the local worker evaluates the queries.
 
 ### What is stored
 
@@ -442,7 +442,7 @@ The React interface calls a Node.js and Express API. Zod checks the run configur
 | models, vectors | Provider settings and vector dimensions. A vector belongs to a document, version, model and chunk configuration. |
 | jobs | Run or embedding request, owner, configuration, progress, status and aggregate metrics. |
 | cases | Per-query ranked IDs, scores, timing and any error. |
-| gates, usage | Saved rules by owner and version, plus daily job counts. |
+| gates, usage, reports | Saved rules, daily job counts and public links to runs. |
 
 ### API reference
 
@@ -457,8 +457,10 @@ The React interface calls a Node.js and Express API. Zod checks the run configur
 | GET /api/runs/:id/claim?q=ID | Load one claim, labels and ranked documents. URL-encode the query ID. |
 | POST /api/jobs/:id/cancel | Cancel a queued or running job owned by the caller. |
 | POST /api/gates/:dataset | Save a rule set against a dataset version ID. |
+| POST, DELETE /api/runs/:id/report | Publish a title or revoke a link. |
+| GET /api/reports/:token | Read a public benchmark summary. |
 
-Replace colon-prefixed path components with full UUIDs. Write requests require the header `x-ragre: v2`. Hosted writes also require a signed-in session and the configured origin. The API key for an embedding provider is separate from application authentication.
+Use UUIDs for path parameters. Send `x-ragre: v2` for writes. Hosted writes require a signed-in session on the site.
 
 ## Troubleshooting and recovery
 

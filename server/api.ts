@@ -9,6 +9,7 @@ import { mode, local, limits, Problem, db, required, q, log } from './db.ts'
 import { parse, save, unpack } from './data.ts'
 import { enqueue, cancel, forget, visible, preflight } from './jobs.ts'
 import { rulesSchema } from './metrics.ts'
+import { providers, social } from './social.ts'
 import { endpoint } from './retrieval.ts'
 const env = process.env
 const login = mode === 'github' || mode === 'owner'
@@ -25,7 +26,6 @@ function auth(app: express.Express) {
     env.SESSION_SECRET.length < 32
   )
     throw Error('Configure hosted credentials and SESSION_SECRET')
-  const redirect_uri = env.PUBLIC_URL + '/auth/callback'
   app.set('trust proxy', 1)
   app.use(
     session({
@@ -54,46 +54,8 @@ function auth(app: express.Express) {
       Object.assign(req.session, { owner: 'workspace-owner', username: 'Workspace owner' })
       res.set('Cache-Control', 'no-store').json({})
     })
-    return
   }
-  app.get('/auth/login', (req, res) => {
-    const state = randomUUID()
-    ;(req.session as any).state = state
-    res.redirect(
-      'https://github.com/login/oauth/authorize?' +
-        new URLSearchParams({ client_id: env.GITHUB_ID!, redirect_uri, state, scope: 'read:user' }),
-    )
-  })
-  app.get('/auth/callback', async (req, res) => {
-    const s = req.session as any
-    if (!s.state || s.state !== req.query.state || typeof req.query.code !== 'string')
-      throw new Problem('Invalid OAuth state')
-    delete s.state
-    const r: any = await (
-      await fetch('https://github.com/login/oauth/access_token', {
-        method: 'POST',
-        headers: { Accept: 'application/json' },
-        body: new URLSearchParams({
-          client_id: env.GITHUB_ID!,
-          client_secret: env.GITHUB_SECRET!,
-          code: req.query.code,
-          redirect_uri,
-        }),
-      })
-    ).json()
-    if (!r.access_token) throw new Problem('Sign-in failed')
-    const user: any = await (
-      await fetch('https://api.github.com/user', {
-        headers: { Authorization: 'Bearer ' + r.access_token },
-      })
-    ).json()
-    if (!user.id) throw new Problem('GitHub profile unavailable')
-    await new Promise<void>((resolve, reject) =>
-      req.session.regenerate((e) => (e ? reject(e) : resolve())),
-    )
-    Object.assign(req.session, { owner: 'gh:' + user.id, username: user.login })
-    res.redirect('/')
-  })
+  social(app)
 }
 export async function detail(owner: string, run: string) {
   const j = required(
@@ -112,7 +74,9 @@ export async function detail(owner: string, run: string) {
   )
   if (hideBuiltin(j.source_owner))
     for (const row of cases) row.body = 'Claim ' + row.query + ' (source text withheld)'
-  return { ...j, cases }
+  const report =
+    owner === j.owner ? (await q('select token,title from reports where job=$1', [j.id]))[0] : undefined
+  return { ...j, cases, report }
 }
 export function appFor(identity?: RequestHandler, dispatch?: (jobId: string) => void) {
   const app = express()
@@ -185,10 +149,11 @@ export function appFor(identity?: RequestHandler, dispatch?: (jobId: string) => 
         [owner],
       ),
       q('select dataset,rules from gates where owner=$1', [owner]),
-      q('select count from usage where owner=$1 and day=current_date', [owner]),
+      q("select count from usage where owner=$1 and day=(now() at time zone 'UTC')::date", [owner]),
     ])
     res.json({
       owner,
+      providers: login ? providers() : {},
       username: (req.session as any)?.username,
       mode,
       datasets,
@@ -248,6 +213,46 @@ export function appFor(identity?: RequestHandler, dispatch?: (jobId: string) => 
   app.post('/api/jobs/:id/cancel', async (req, res) => {
     await cancel(res.locals.owner, id(req.params.id))
     res.json({})
+  })
+  app.post('/api/runs/:id/report', async (req, res) => {
+    const title = name.parse(req.body?.title)
+    const report = required(
+      (
+        await q(
+          `insert into reports(job,title)
+       select id,$3 from jobs where id=$1 and owner=$2 and kind='run'
+         and status in ('completed','completed_with_errors') and metrics is not null
+       on conflict(job) do update set title=excluded.title returning token,title`,
+          [id(req.params.id), res.locals.owner, title],
+        )
+      )[0],
+    )
+    res.json(report)
+  })
+  app.delete('/api/runs/:id/report', async (req, res) => {
+    required(
+      (
+        await q(
+          'delete from reports r using jobs j where j.id=r.job and r.job=$1 and j.owner=$2 returning r.job',
+          [id(req.params.id), res.locals.owner],
+        )
+      )[0],
+    )
+    res.json({})
+  })
+  app.get('/api/reports/:token', async (req, res) => {
+    // A link grants access to aggregate results only, never the source run.
+    const report = required(
+      (
+        await q(
+          `select r.title,r.published,j.config->>'strategy' as strategy,
+        j.config->'topK' as depth,j.metrics,j.done,j.total,j.status
+       from reports r join jobs j on r.job=j.id where r.token=$1`,
+          [id(req.params.token)],
+        )
+      )[0],
+    )
+    res.set('X-Robots-Tag', 'noindex').json(report)
   })
   app.get('/api/curve/:id', async (req, res) => {
     const run = id(req.params.id)

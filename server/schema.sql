@@ -40,3 +40,8 @@ CREATE TABLE IF NOT EXISTS "session" (
  sid varchar primary key, sess json not null, expire timestamp(6) not null
 );
 CREATE INDEX IF NOT EXISTS session_expiry ON "session" (expire);
+CREATE TABLE IF NOT EXISTS reports (
+ job uuid primary key references jobs on delete cascade,
+ token uuid unique not null default gen_random_uuid(),
+ title text not null, published timestamptz not null default now()
+);

@@ -30,6 +30,8 @@ import {
 } from './core'
 import { Datasets, Models, Wizard } from './Build'
 import { Compare, Detail, Manual } from './Inspect'
+import { SignIn, Trial, Allowance } from './Access'
+import { Report } from './Reports'
 import './style.css'
 import StaggeredMenu from './StaggeredMenu'
 const pages = [
@@ -161,7 +163,7 @@ function Recall() {
   )
 }
 function Home() {
-  const { runs, models, datasets } = useApp()
+  const { runs, models, datasets, demo, providers } = useApp()
   const stats = [
     ['Total runs', runs.length, Activity, 'runs'],
     ['Datasets', datasets.length, Database, 'datasets'],
@@ -184,17 +186,35 @@ function Home() {
           <h1>Evaluation workspace</h1>
           <p>Benchmark retrieval quality, compare runs, and catch regressions.</p>
           <div className="actions">
-            <a href="#new" className="btn gold">
-              <Plus size={19} />
-              New run
-            </a>
-            <a href="#compare" className="btn">
-              <GitCompareArrows size={18} />
-              Compare runs
-            </a>
+            {demo ? (
+              <>
+                <a className="btn gold" href="#try">
+                  <ArrowRight size={18} />
+                  Try it yourself
+                </a>
+                {(providers.google || providers.github) && (
+                  <a className="btn" href="#login">
+                    <CircleUserRound size={18} />
+                    Sign in
+                  </a>
+                )}
+              </>
+            ) : (
+              <>
+                <a href="#new" className="btn gold">
+                  <Plus size={19} />
+                  New run
+                </a>
+                <a href="#compare" className="btn">
+                  <GitCompareArrows size={18} />
+                  Compare runs
+                </a>
+              </>
+            )}
           </div>
         </div>
       </div>
+      <Allowance />
       <div className="stats">
         {stats.map(([title, n, I, path]) => (
           <a href={'#' + path} key={title}>
@@ -327,7 +347,7 @@ function Nav({ page }: { page: string }) {
             </small>
           </div>
           {demo && (mode === 'github' || mode === 'owner') && (
-            <a className="btn primary" href={mode === 'owner' ? '#login' : '/auth/login'}>
+            <a className="btn primary" href="#login">
               Sign in
             </a>
           )}
@@ -382,12 +402,19 @@ function App() {
     state.datasets.find((d: any) => d.name === 'SciFact' && d.owner === 'public')?.id ||
     state.datasets[0]?.id ||
     ''
+  const guest = state.owner === 'anonymous'
+  const hasSocial = state.providers?.google || state.providers?.github
+  const loginView = hasSocial ? <SignIn /> : state.mode === 'owner' ? <OwnerLogin /> : <Trial />
   const view = (
     {
-      login: state.mode === 'owner' && state.owner === 'anonymous' ? <OwnerLogin /> : <Home />,
+      login: guest ? loginView : <Home />,
+      owner: guest && state.mode === 'owner' ? <OwnerLogin /> : <Home />,
+      try: <Trial />,
+      report: <Report token={id} />,
+      bot: guest ? loginView : <Wizard />,
       runs: <Runs />,
       datasets: <Datasets />,
-      new: <Wizard />,
+      new: guest ? loginView : <Wizard />,
       models: <Models />,
       run: <Detail id={id} claim={q} />,
       compare: <Compare initial={id} />,
@@ -398,7 +425,7 @@ function App() {
   return (
     <Ctx.Provider value={{ ...state, dataset, defaultId, reload, demo: state.owner === 'anonymous' }}>
       <Nav page={page === 'run' || page === 'new' ? 'runs' : page || 'home'} />
-      <main key={page + id} className="wrap">
+      <main key={state.owner + page + id} className="wrap">
         <Notice error={error} />
         {view}
       </main>

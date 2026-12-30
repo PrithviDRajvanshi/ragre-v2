@@ -121,17 +121,15 @@ export function Notice({ error, children }: any) {
   ) : null
 }
 export function Demo() {
-  const { demo, mode } = useApp()
+  const { demo, providers } = useApp()
   return demo ? (
     <Notice>
-      This demo is read-only.{' '}
-      {mode === 'github' ? (
-        <a href="/auth/login">Sign in with GitHub to start a run.</a>
-      ) : mode === 'owner' ? (
-        <a href="#login">Sign in as the owner to start a run.</a>
-      ) : (
-        'Use a self-hosted workspace to run evaluations.'
-      )}
+      {providers.google || providers.github ? (
+        <>
+          <a href="#login">Sign in</a> for a private workspace or{' '}
+        </>
+      ) : null}
+      <a href="#try">try a sample evaluation</a> without an account.
     </Notice>
   ) : null
 }

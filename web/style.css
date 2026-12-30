@@ -1115,3 +1115,72 @@ dialog .stack {
 .guide a.btn.primary {
   color: white;
 }
+.access {
+  max-width: 460px;
+  margin: clamp(10px, 7vh, 86px) auto;
+  padding: clamp(22px, 5vw, 38px);
+  gap: 15px;
+}
+.access h1 {
+  font-size: 29px;
+}
+.access .btn {
+  width: 100%;
+  min-height: 48px;
+}
+.access .rule {
+  font-size: 14px;
+}
+.access .rule a {
+  flex: auto;
+}
+.access .rule a:last-child:not(:only-child) {
+  text-align: right;
+  color: var(--gray);
+}
+.allowance {
+  font-size: 14px;
+  margin: 0 0 20px;
+  color: var(--gray);
+}
+.allowance b {
+  color: var(--green);
+}
+.share-settings {
+  margin-top: 18px;
+}
+.trial-form {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr auto;
+  align-items: end;
+  gap: 16px;
+}
+.trial-form input,
+.trial-form select {
+  height: 44px;
+  width: 100%;
+}
+.trial-hit.rule {
+  display: block;
+}
+.trial-end {
+  margin-block: 24px;
+}
+.trial-end p {
+  max-width: 660px;
+}
+@media (max-width: 760px) {
+  .trial-form {
+    grid-template-columns: 1fr;
+  }
+  .trial-form label {
+    min-width: 0;
+  }
+  .columns .values {
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .access h1 {
+    font-size: 25px;
+  }
+}

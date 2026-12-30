@@ -16,6 +16,7 @@ import {
   useApp,
   useLoad,
 } from './core'
+import { ShareReport } from './Reports'
 import { compare, defaults, gate } from '../server/metrics'
 function Drawer({ id, query }: any) {
   const { data: r, error } = useLoad('runs/' + id + '/claim?q=' + query)
@@ -160,6 +161,7 @@ export function Detail({ id, claim }: any) {
               ))}
           </section>
         )}
+        {owner === r.owner && r.metrics && <ShareReport run={r} />}
         <section className="pad">
           <details>
             <summary>Configuration and all metrics</summary>
@@ -446,6 +448,17 @@ export function Manual() {
         <p>
           Follow the Help Desk exercise in the full manual to compare Full-text and BM25 on four labelled
           questions without an API key.
+        </p>
+        <h2>Personal workspaces</h2>
+        <p>
+          Try a <a href="#try">sample search</a> without signing in. Sign in from Menu to import private
+          datasets, prepare embedding models or connect a retrieval API. Use the same provider each
+          visit. Each run or embedding job uses one daily credit, including cancelled or failed jobs. The
+          allowance resets at midnight UTC.
+        </p>
+        <p>
+          Open a finished run and select <b>Share report</b>. Choose a public title and create a link.
+          Anyone with it can read aggregate results. Revoke the link from that run to stop future access.
         </p>
         <h2>Run your first evaluation</h2>
         <p>
