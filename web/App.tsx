@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Activity,
@@ -8,6 +8,8 @@ import {
   GitCompareArrows,
   LogOut,
   CircleUserRound,
+  Moon,
+  Sun,
   Plus,
   ScanSearch,
 } from 'lucide-react'
@@ -26,7 +28,6 @@ import {
   useApp,
   active,
 } from './core'
-import { Heatwave } from './Heatwave'
 import { Datasets, Models, Wizard } from './Build'
 import { Compare, Detail, Manual } from './Inspect'
 import './style.css'
@@ -40,7 +41,7 @@ const pages = [
   ['leaderboard', 'Leaderboard'],
   ['manual', 'Manual'],
 ].map(([id, label]) => ({ link: '#' + id, label }))
-const colors = ['#087352', '#7460c5', '#bf8310', '#387abc']
+const colors = ['var(--hybrid)', 'var(--dense)', 'var(--bm25)', 'var(--keyword)']
 function Recall() {
   const { runs, defaultId } = useApp()
   const [id, set] = useState(defaultId),
@@ -50,7 +51,7 @@ function Recall() {
   const palette: any = { hybrid: colors[0], bm25: colors[2], dense: colors[1], keyword: colors[3] }
   const color = (r: any, j: number) =>
     new Set(rows.map((x: any) => x.config.strategy)).size === rows.length
-      ? palette[r.config.strategy] || '#a34225'
+      ? palette[r.config.strategy] || 'var(--danger)'
       : colors[j]
   const ids = rows.map((r: any) => r.id).join()
   useEffect(() => {
@@ -99,7 +100,11 @@ function Recall() {
                   <text x="23" y={y(v) + 4} textAnchor="end">
                     {v.toFixed(1)}
                   </text>
-                  <path d={'M36 ' + y(v) + ' H360'} stroke="#dde4df" strokeDasharray={v ? '3,4' : ''} />
+                  <path
+                    d={'M36 ' + y(v) + ' H360'}
+                    stroke="var(--border)"
+                    strokeDasharray={v ? '3,4' : ''}
+                  />
                 </g>
               ))}
               {Array.from({ length: 10 }, (_, i) => (
@@ -122,7 +127,7 @@ function Recall() {
                       cx={x(i)}
                       cy={y(v)}
                       r={hover === i ? 4 : 2.7}
-                      fill="white"
+                      fill="var(--surface)"
                       strokeWidth="1.8"
                     />
                   ))}
@@ -171,7 +176,6 @@ function Home() {
   return (
     <>
       <div className="hero">
-        <Heatwave />
         <div className="copy">
           <div className="eyebrow">
             <span />
@@ -184,7 +188,7 @@ function Home() {
               <Plus size={19} />
               New run
             </a>
-            <a href="#compare" className="btn outline">
+            <a href="#compare" className="btn">
               <GitCompareArrows size={18} />
               Compare runs
             </a>
@@ -219,6 +223,42 @@ function Home() {
     </>
   )
 }
+const ColorBends = lazy(() => import('./ColorBends').catch(() => ({ default: () => <></> })))
+const motion = matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)')
+
+function Appearance() {
+  const [animate, setAnimate] = useState(motion.matches)
+  const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
+  useEffect(() => {
+    const update = () => setAnimate(motion.matches)
+    motion.addEventListener('change', update)
+    return () => motion.removeEventListener('change', update)
+  }, [])
+  function toggleTheme() {
+    const theme = dark ? 'light' : 'dark'
+    document.documentElement.dataset.theme = theme
+    setDark(!dark)
+    try {
+      localStorage.setItem('ragre-theme', theme)
+    } catch {
+      // Theme changes still work for this tab without storage.
+    }
+  }
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode'
+  return (
+    <div className="appearance">
+      {animate && (
+        <Suspense fallback={null}>
+          <ColorBends />
+        </Suspense>
+      )}
+      <button className="round" aria-label={label} title={label} onClick={toggleTheme}>
+        {dark ? <Sun size={19} /> : <Moon size={19} />}
+      </button>
+    </div>
+  )
+}
+
 function Nav({ page }: { page: string }) {
   const { mode, username, demo, used, limits } = useApp()
   return (
@@ -228,6 +268,7 @@ function Nav({ page }: { page: string }) {
           <img src="/mark.svg" alt="" />
           RAGRE <span>v2</span>
         </a>
+        <Appearance />
         <StaggeredMenu items={pages} current={'#' + page}>
           <span className="sm-avatar" aria-hidden="true">
             <CircleUserRound size={23} />

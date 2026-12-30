@@ -453,6 +453,12 @@ export function Manual() {
           the model empty and choose BM25. Keep top K at 10. Start the run and select a claim to inspect
           the answer key and missed documents.
         </p>
+        <h2>Workspace appearance</h2>
+        <p>
+          Use the moon or sun beside Menu to switch between light and dark mode. Your browser remembers
+          your choice. Select Pause animation to freeze the stripes or Play animation to resume. Small
+          screens, browsers without WebGL 2 and devices set to reduce motion show a still background.
+        </p>
         <h2>Datasets and labels</h2>
         <p>
           Import three UTF-8 files together or in a ZIP. A content hash identifies the exact version. Use

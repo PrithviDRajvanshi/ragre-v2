@@ -24,6 +24,10 @@ RAGRE sends each labelled query through the retriever, records the ranked IDs an
 
 ### Where to go in the app
 
+Select **Menu** in the top right to switch screens. Select the RAGRE logo to return to Overview.
+
+Use the moon or sun beside **Menu** to switch between light and dark mode. Your browser remembers this choice when local storage is available. Select **Pause animation** to freeze the green stripes and **Play animation** to resume. Small screens, browsers without WebGL 2 and devices set to reduce motion show a still background.
+
 | Screen | What to do there |
 | --- | --- |
 | Overview | Start a run, open recent results or switch datasets on the recall chart. |

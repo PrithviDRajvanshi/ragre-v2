@@ -12,7 +12,7 @@
 }
 .sm-toggle:hover:not(:disabled) {
   color: white;
-  background: var(--green);
+  background: var(--action);
 }
 .sm-toggle-textWrap {
   height: 1.25em;
@@ -78,7 +78,7 @@ html:has(.staggered-menu[open]) {
   --gutter: 8cqw;
   display: flex;
   flex-direction: column;
-  background: white;
+  background: var(--surface);
   padding-top: env(safe-area-inset-top);
 }
 .sm-top {
@@ -124,7 +124,7 @@ html:has(.staggered-menu[open]) {
   transform-origin: 50% 100%;
 }
 .sm-index {
-  color: #896009;
+  color: var(--bm25);
   font:
     550 max(11px, 0.32em)/1.2 'IBM Plex Sans Variable',
     sans-serif;
@@ -150,7 +150,7 @@ html:has(.staggered-menu[open]) {
   width: 44px;
   height: 44px;
   flex: none;
-  background: #e5f5ee;
+  background: var(--positive);
   color: var(--green);
   border-radius: 50%;
 }
@@ -158,7 +158,7 @@ html:has(.staggered-menu[open]) {
   position: absolute;
   bottom: 2px;
   right: 2px;
-  box-shadow: 0 0 0 2px white;
+  box-shadow: 0 0 0 2px var(--surface);
   width: 9px;
   height: 9px;
 }
