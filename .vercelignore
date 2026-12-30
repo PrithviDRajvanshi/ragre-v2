@@ -1,0 +1,10 @@
+.env*
+.cache/
+node_modules/
+dist/
+server-build/
+.git/
+*.dump
+*.log
+docs/
+tests/

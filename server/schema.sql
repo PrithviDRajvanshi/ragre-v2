@@ -36,3 +36,7 @@ CREATE TABLE IF NOT EXISTS gates (
  owner text, dataset uuid references datasets on delete cascade, rules jsonb not null, primary key(owner,dataset)
 );
 CREATE TABLE IF NOT EXISTS usage (owner text, day date, count int not null, primary key(owner,day));
+CREATE TABLE IF NOT EXISTS "session" (
+ sid varchar primary key, sess json not null, expire timestamp(6) not null
+);
+CREATE INDEX IF NOT EXISTS session_expiry ON "session" (expire);

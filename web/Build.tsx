@@ -35,6 +35,12 @@ export function Datasets() {
     report(null)
     warn('')
     if (!files.length) return
+    if (limits.uploadBytes && files.reduce((total, file) => total + file.size, 0) > limits.uploadBytes) {
+      warn(
+        'This hosted workspace accepts up to 4.4 MB per import. Use a smaller ZIP or a self-hosted workspace.',
+      )
+      return
+    }
     let keep = true
     api('datasets', data(true))
       .then((s) => keep && report(s))
@@ -76,6 +82,7 @@ export function Datasets() {
             Choose corpus.jsonl, queries.jsonl and test.tsv together, or one ZIP containing all three.
             Use UTF-8. Up to {count(limits.docs)} documents
             {limits.queries ? ' and ' + count(limits.queries) + ' labelled queries' : ''}.
+            {limits.uploadBytes && ' Maximum upload size is 4.4 MB across all files.'}
           </p>
           <label>
             Dataset name

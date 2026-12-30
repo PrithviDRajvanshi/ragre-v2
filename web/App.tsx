@@ -259,6 +259,48 @@ function Appearance() {
   )
 }
 
+function OwnerLogin() {
+  const [error, warn] = useState('')
+  const [busy, setBusy] = useState(false)
+  return (
+    <section className="pad wizard">
+      <form
+        className="form"
+        onSubmit={async (event) => {
+          event.preventDefault()
+          const form = event.currentTarget
+          const key = String(new FormData(form).get('key')).trim()
+          setBusy(true)
+          try {
+            await api('login', { key })
+            form.reset()
+            location.replace('#home')
+            location.reload()
+          } catch (err) {
+            warn(msg(err))
+            setBusy(false)
+          }
+        }}
+      >
+        <h1>Owner sign-in</h1>
+        <p>Enter your private workspace key to import datasets and run evaluations.</p>
+        <label>
+          Workspace key
+          <input type="password" name="key" required autoComplete="current-password" />
+        </label>
+        <Notice error={error} />
+        <div className="actions">
+          <button className="btn primary" disabled={busy}>
+            Sign in
+          </button>
+          <a href="#home" className="btn">
+            Cancel
+          </a>
+        </div>
+      </form>
+    </section>
+  )
+}
 function Nav({ page }: { page: string }) {
   const { mode, username, demo, used, limits } = useApp()
   return (
@@ -284,8 +326,8 @@ function Nav({ page }: { page: string }) {
                   : used + ' / ' + limits.runs + ' jobs today'}
             </small>
           </div>
-          {demo && mode === 'github' && (
-            <a className="btn primary" href="/auth/login">
+          {demo && (mode === 'github' || mode === 'owner') && (
+            <a className="btn primary" href={mode === 'owner' ? '#login' : '/auth/login'}>
               Sign in
             </a>
           )}
@@ -342,6 +384,7 @@ function App() {
     ''
   const view = (
     {
+      login: state.mode === 'owner' && state.owner === 'anonymous' ? <OwnerLogin /> : <Home />,
       runs: <Runs />,
       datasets: <Datasets />,
       new: <Wizard />,

@@ -69,6 +69,17 @@ test('PostgreSQL worker and tenant integration', { skip: !process.env.TEST_DATAB
     assert.equal(await work(), true)
     return (await q('select * from jobs where id=$1', [id]))[0]
   }
+  await t.test('hosted dispatch claims only the submitted job and respects its deadline', async () => {
+    const queued = await enqueue(alice, cfg)
+    const targeted = await enqueue(alice, cfg)
+    assert.equal(await work(targeted, 0), true)
+    assert.equal(await work(targeted), false)
+    const [failed] = await q('select status,error from jobs where id=$1', [targeted])
+    assert.equal(failed.status, 'failed')
+    assert.match(failed.error, /Hosted time limit/)
+    assert.equal((await q('select status from jobs where id=$1', [queued]))[0].status, 'queued')
+    await cancel(alice, queued)
+  })
   await t.test('immutable versions, private by default', async () => {
     assert.equal(await save(alice, 'reimport', parse(raw)), dataset)
     assert.notEqual(await save(bob, 'other', parse(raw)), dataset)

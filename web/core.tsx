@@ -45,6 +45,8 @@ export async function api(path: string, body?: any, method = body ? 'POST' : 'GE
     body: data ? body : JSON.stringify(body),
     headers: { 'x-ragre': 'v2', ...(!data && body ? { 'content-type': 'application/json' } : {}) },
   })
+  if (r.status === 413)
+    throw Error('Request too large. Reduce the upload size or use a smaller dataset.')
   const out = await r.json()
   if (!r.ok) throw Error(out.error || 'Request failed')
   return out
@@ -125,6 +127,8 @@ export function Demo() {
       This demo is read-only.{' '}
       {mode === 'github' ? (
         <a href="/auth/login">Sign in with GitHub to start a run.</a>
+      ) : mode === 'owner' ? (
+        <a href="#login">Sign in as the owner to start a run.</a>
       ) : (
         'Use a self-hosted workspace to run evaluations.'
       )}

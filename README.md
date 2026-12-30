@@ -81,6 +81,18 @@ Use `npm link` if you want the `ragre` command on PATH. Exit 0 means all rules p
 
 .github/workflows/ragre-gate.example.yml supports manual dispatch with two run IDs and the RAGRE_READONLY_URL repository secret. For a required PR check, produce the candidate run in your trusted CI pipeline and invoke the same command using its ID. Keep secrets away from untrusted fork jobs.
 
+## Vercel and Neon
+
+For a single hosted workspace, use a Vercel project with a dedicated Neon Postgres database in the same region. The Vercel function runs a submitted job in the background with `waitUntil`. It uses the submitting process so an embedding provider key stays in memory. Keep the persistent Node worker for large evaluations, local ONNX models and reranking.
+
+1. Import the repository in Vercel. The build command, static output directory and function routes are in `vercel.json`. Use Node 24 and leave Fluid Compute enabled.
+2. In the production environment, set `DATABASE_URL_UNPOOLED` to the direct TLS connection string for the new Neon database. The build role needs permission to create the vector extension. A transaction pooler cannot guarantee the session used by temporary tables and advisory locks.
+3. Set `AUTH_MODE=owner`. Generate two separate secrets with `openssl rand -hex 32`. Save one as `SESSION_SECRET` and the other as `RAGRE_OWNER_KEY`. Store the owner key in a password manager. Keep both secrets and the database connection out of source control. To revoke all active sessions when rotating an owner key, rotate the session secret too.
+4. A production build creates missing tables and seeds two evaluations of the bundled Help Desk example. It leaves private records and active jobs alone. Preview builds skip setup. Use a separate initialized test database for previews.
+5. Check `/health` and `/api/state`. Visitors see the public example. Open **Menu → Sign in** and enter the owner key to upload a private dataset or start a run. Use **Sign out** when finished.
+
+The browser limits hosted uploads to 4.4 MB total to allow multipart overhead. Jobs check a 230-second budget between queries and batches to leave time for network requests within the 300-second function limit. A terminated job is marked failed when the owner reloads after six minutes. Start a new run to retry. Run `npm run build:vercel` and then `node tests/hosted.mjs` with `TEST_DATABASE_URL` set to a separate database ending in `_test` to check initialization, sign-in, access controls and evaluation.
+
 ## Hosting and operations
 
 - **none** is single-user mode. Bind only to loopback or an owner-authenticated private network. Anyone with access can compute, delete local data and target local endpoints.

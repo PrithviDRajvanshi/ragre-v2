@@ -2,7 +2,7 @@ import express, { type RequestHandler } from 'express'
 import helmet from 'helmet'
 import session from 'express-session'
 import connectPg from 'connect-pg-simple'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, timingSafeEqual } from 'node:crypto'
 import multer from 'multer'
 import { z } from 'zod'
 import { mode, local, limits, Problem, db, required, q, log } from './db.ts'
@@ -11,31 +11,51 @@ import { enqueue, cancel, forget, visible, preflight } from './jobs.ts'
 import { rulesSchema } from './metrics.ts'
 import { endpoint } from './retrieval.ts'
 const env = process.env
-const login = mode === 'github'
+const login = mode === 'github' || mode === 'owner'
 const hideBuiltin = (owner: string) => !local && owner === 'public' && env.SHOW_PUBLIC_TEXT !== 'true'
 const id = (v: unknown) => z.uuid().parse(v)
 const name = z.string().trim().min(1).max(90)
 const upload = multer({ limits: { fileSize: 32 * 1024 * 1024, files: 3, fields: 3 } }).array('files', 3)
 function auth(app: express.Express) {
   if (
-    !env.PUBLIC_URL?.startsWith('https://') ||
-    !env.GITHUB_ID ||
-    !env.GITHUB_SECRET ||
+    (mode === 'github' &&
+      (!env.PUBLIC_URL?.startsWith('https://') || !env.GITHUB_ID || !env.GITHUB_SECRET)) ||
+    (mode === 'owner' && !env.RAGRE_OWNER_KEY?.match(/^[a-f0-9]{64}$/)) ||
     !env.SESSION_SECRET ||
     env.SESSION_SECRET.length < 32
   )
-    throw Error('Configure PUBLIC_URL, GitHub credentials and SESSION_SECRET')
+    throw Error('Configure hosted credentials and SESSION_SECRET')
   const redirect_uri = env.PUBLIC_URL + '/auth/callback'
   app.set('trust proxy', 1)
   app.use(
     session({
       secret: env.SESSION_SECRET,
-      store: new (connectPg(session))({ pool: db, createTableIfMissing: true }),
+      store: new (connectPg(session))({ pool: db, createTableIfMissing: false }),
       saveUninitialized: false,
       resave: false,
       cookie: { secure: true, httpOnly: true, sameSite: 'lax', maxAge: 86400000 },
     }),
   )
+  if (mode === 'owner') {
+    const expected = Buffer.from(env.RAGRE_OWNER_KEY!, 'hex')
+    app.post('/api/login', express.json({ limit: '1kb' }), async (req, res) => {
+      const key = req.body?.key
+      if (req.headers['x-ragre'] !== 'v2' || req.get('sec-fetch-site') === 'cross-site')
+        throw new Problem('Request origin rejected', 403)
+      if (
+        typeof key !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(key) ||
+        !timingSafeEqual(Buffer.from(key, 'hex'), expected)
+      )
+        throw new Problem('Invalid workspace key', 401)
+      await new Promise<void>((resolve, reject) =>
+        req.session.regenerate((e) => (e ? reject(e) : resolve())),
+      )
+      Object.assign(req.session, { owner: 'workspace-owner', username: 'Workspace owner' })
+      res.set('Cache-Control', 'no-store').json({})
+    })
+    return
+  }
   app.get('/auth/login', (req, res) => {
     const state = randomUUID()
     ;(req.session as any).state = state
@@ -94,7 +114,7 @@ export async function detail(owner: string, run: string) {
     for (const row of cases) row.body = 'Claim ' + row.query + ' (source text withheld)'
   return { ...j, cases }
 }
-export function appFor(identity?: RequestHandler) {
+export function appFor(identity?: RequestHandler, dispatch?: (jobId: string) => void) {
   const app = express()
   app.use(
     helmet({
@@ -128,7 +148,7 @@ export function appFor(identity?: RequestHandler) {
   app.use(
     '/api',
     (req, res, next) => {
-      if (local && req.get('sec-fetch-site') === 'cross-site')
+      if ((local || mode === 'owner') && req.get('sec-fetch-site') === 'cross-site')
         throw new Problem('Request origin rejected', 403)
       const s = req.session as any
       res.set('Cache-Control', 'no-store')
@@ -136,7 +156,10 @@ export function appFor(identity?: RequestHandler) {
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         if (res.locals.owner === 'anonymous')
           throw new Problem('Sign in to change data or start a job', 401)
-        if (req.headers['x-ragre'] !== 'v2' || (login && req.headers.origin !== env.PUBLIC_URL))
+        if (
+          req.headers['x-ragre'] !== 'v2' ||
+          (mode === 'github' && req.headers.origin !== env.PUBLIC_URL)
+        )
           throw new Problem('Request origin rejected', 403)
       }
       next()
@@ -146,6 +169,13 @@ export function appFor(identity?: RequestHandler) {
   if (login) app.post('/api/logout', (req, res) => req.session.destroy(() => res.json({})))
   app.get('/api/state', async (req, res) => {
     const { owner } = res.locals
+    // A hard function termination bypasses the normal worker error handler.
+    if (dispatch && owner !== 'anonymous') {
+      await q(
+        "update jobs set status='failed',error='Hosted function interrupted. Start a new job.' where owner=$1 and status in ('queued','running') and created < now() - interval '6 minutes'",
+        [owner],
+      )
+    }
     const [datasets, runs, models, embeddings, gates, quota] = await Promise.all([
       q('select * from datasets where ' + visible + ' order by created desc', [owner]),
       q('select * from jobs where ' + visible + " and kind='run' order by created desc", [owner]),
@@ -211,7 +241,9 @@ export function appFor(identity?: RequestHandler) {
         config: z.unknown(),
       })
       .parse(req.body)
-    res.status(202).json({ id: await enqueue(res.locals.owner, config, key, confirm) })
+    const jobId = await enqueue(res.locals.owner, config, key, confirm)
+    dispatch?.(jobId)
+    res.status(202).json({ id: jobId })
   })
   app.post('/api/jobs/:id/cancel', async (req, res) => {
     await cancel(res.locals.owner, id(req.params.id))
@@ -302,7 +334,7 @@ export function appFor(identity?: RequestHandler) {
     res.json({})
   })
   app.use('/api', (_, res) => res.status(404).json({ error: 'Route not found' }))
-  app.use(express.static('dist'))
+  if (!dispatch) app.use(express.static('dist'))
   const handler: express.ErrorRequestHandler = (e, _, res, next) => {
     if (res.headersSent) return next(e)
     if (e instanceof z.ZodError)

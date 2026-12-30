@@ -5,3 +5,7 @@ dist/
 *.log
 
 *.dump
+
+.vercel/
+server-build/
+.env.*.local

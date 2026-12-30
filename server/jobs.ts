@@ -127,10 +127,14 @@ export async function cancel(owner: string, id: string) {
     throw new Problem('Cannot cancel a ' + row.status + ' job', 409)
   secrets.delete(id)
 }
+function withinBudget(deadline: number) {
+  if (Date.now() >= deadline)
+    throw new Problem('Hosted time limit reached. Use a smaller dataset or the long-running worker.')
+}
 async function active(id: string) {
   return !!(await q("select 1 from jobs where id=$1 and status='running'", [id])).length
 }
-async function prepare(id: string, cfg: Config, m: Model, key: string) {
+async function prepare(id: string, cfg: Config, m: Model, key: string, deadline: number) {
   const { dataset, chunk } = cfg
   const docs = await q('select id,body from docs where dataset=$1 order by length(body),id', [dataset])
   const previous = new Set(
@@ -146,6 +150,7 @@ async function prepare(id: string, cfg: Config, m: Model, key: string) {
     .flatMap((d: any) => parts(d, chunk))
     .filter((x) => !previous.has(JSON.stringify([x.id, x.part])))
   for (let i = 0; i < todo.length; i += 12) {
+    withinBudget(deadline)
     if (!(await active(id))) return
     const batch = todo.slice(i, i + 12),
       vectors = await embed(
@@ -174,7 +179,7 @@ async function prepare(id: string, cfg: Config, m: Model, key: string) {
   if (counts.missing || counts.covered !== docs.length) throw new Problem('Embedding count mismatch')
   await q("update jobs set status='completed',done=total where id=$1 and status='running'", [id])
 }
-async function evaluate(id: string, cfg: Config, m: Model | undefined, key: string) {
+async function evaluate(id: string, cfg: Config, m: Model | undefined, key: string, deadline: number) {
   const queries = await q("select * from queries where dataset=$1 and labels<>'{}' order by id", [
     cfg.dataset,
   ])
@@ -183,6 +188,7 @@ async function evaluate(id: string, cfg: Config, m: Model | undefined, key: stri
   let found = false
   try {
     for (const query of queries) {
+      withinBudget(deadline)
       if (!(await active(id))) return
       let hits = null,
         metrics = null,
@@ -218,10 +224,11 @@ async function evaluate(id: string, cfg: Config, m: Model | undefined, key: stri
     id,
   ])
 }
-export async function work() {
+export async function work(jobId?: string, deadline = Infinity) {
   const job = (
     await q(
-      `update jobs set status='running' where id=(select id from jobs where status='queued' order by created limit 1 for update skip locked) returning *`,
+      `update jobs set status='running' where id=(select id from jobs where status='queued' and ($1::uuid is null or id=$1) order by created limit 1 for update skip locked) returning *`,
+      [jobId ?? null],
     )
   )[0]
   if (!job) return false
@@ -231,10 +238,10 @@ export async function work() {
     const { cfg, model, needsKey, counts } = await preflight(owner, job.config)
     const key = secrets.get(id) || ''
     if (needsKey && !key) throw new Problem('Credentials expired. Submit a new job.')
-    if (cfg.kind === 'embed') await prepare(id, cfg, model!, key)
+    if (cfg.kind === 'embed') await prepare(id, cfg, model!, key, deadline)
     else {
       if (counts.missing) throw new Problem('Missing vectors')
-      await evaluate(id, cfg, model, key)
+      await evaluate(id, cfg, model, key, deadline)
     }
   } catch (e) {
     const message =
