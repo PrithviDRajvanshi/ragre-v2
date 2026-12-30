@@ -4,6 +4,7 @@
   background: #f6f8f6;
   --green: #076141;
   --deep: #093b2d;
+  --gold: #ffda68;
   --gray: #566862;
   --border: #dfe6e1;
   --heading: 'Manrope Variable', sans-serif;
@@ -276,9 +277,9 @@ main {
   color: white;
 }
 .gold {
-  background: #ffda68;
+  background: var(--gold);
   color: #142b1c;
-  border-color: #ffda68;
+  border-color: var(--gold);
   font-weight: 800;
 }
 .gold:hover:not(:disabled) {

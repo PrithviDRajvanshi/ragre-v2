@@ -9,7 +9,7 @@ type Props = {
   children: ReactNode
 }
 
-const layers = ['#B497CF', '#5227FF']
+const layers = ['var(--gold)', 'var(--deep)']
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function ToggleFace({ close = false }: { close?: boolean }) {

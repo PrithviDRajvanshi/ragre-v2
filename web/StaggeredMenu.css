@@ -12,7 +12,7 @@
 }
 .sm-toggle:hover:not(:disabled) {
   color: white;
-  background: #096747;
+  background: var(--green);
 }
 .sm-toggle-textWrap {
   height: 1.25em;
@@ -45,7 +45,6 @@ html:has(.staggered-menu[open]) {
   overflow: hidden;
 }
 .staggered-menu {
-  --sm-accent: #5227ff;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -95,12 +94,6 @@ html:has(.staggered-menu[open]) {
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.sm-top .sm-toggle {
-  background: #181725;
-}
-.sm-top .sm-toggle:hover {
-  background: var(--sm-accent);
-}
 .sm-panel-inner {
   flex: 1;
   display: flex;
@@ -122,7 +115,7 @@ html:has(.staggered-menu[open]) {
   padding-block: min(1dvh, 10px);
   gap: 0.2em;
   overflow: hidden;
-  color: #161d1b;
+  color: inherit;
   font: 720 clamp(1.65rem, min(10.4cqw, 6.8dvh), 4.4rem)/1.1 var(--heading);
   text-transform: uppercase;
   letter-spacing: -0.04em;
@@ -131,7 +124,7 @@ html:has(.staggered-menu[open]) {
   transform-origin: 50% 100%;
 }
 .sm-index {
-  color: var(--sm-accent);
+  color: #896009;
   font:
     550 max(11px, 0.32em)/1.2 'IBM Plex Sans Variable',
     sans-serif;
@@ -139,7 +132,7 @@ html:has(.staggered-menu[open]) {
   margin-top: 0.3em;
 }
 .sm-panel-item:is([aria-current], :hover, :focus-visible) {
-  color: var(--sm-accent);
+  color: var(--green);
 }
 .sm-account {
   display: flex;
