@@ -3,20 +3,13 @@ import { createRoot } from 'react-dom/client'
 import {
   Activity,
   ArrowRight,
-  BookOpen,
   Box,
-  ChartNoAxesCombined,
-  Check,
-  CircleDot,
-  ChevronDown,
   Database,
   GitCompareArrows,
-  Layers3,
-  Menu,
+  LogOut,
+  CircleUserRound,
   Plus,
   ScanSearch,
-  Server,
-  X,
 } from 'lucide-react'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/ibm-plex-sans'
@@ -25,7 +18,6 @@ import {
   count,
   Ctx,
   DatasetPicker,
-  go,
   msg,
   Notice,
   Runs,
@@ -38,6 +30,7 @@ import { Heatwave } from './Heatwave'
 import { Datasets, Models, Wizard } from './Build'
 import { Compare, Detail, Manual } from './Inspect'
 import './style.css'
+import StaggeredMenu from './StaggeredMenu'
 const pages = [
   ['home', 'Overview'],
   ['datasets', 'Datasets'],
@@ -45,7 +38,8 @@ const pages = [
   ['runs', 'Runs'],
   ['compare', 'Compare'],
   ['leaderboard', 'Leaderboard'],
-]
+  ['manual', 'Manual'],
+].map(([id, label]) => ({ link: '#' + id, label }))
 const colors = ['#087352', '#7460c5', '#bf8310', '#387abc']
 function Recall() {
   const { runs, defaultId } = useApp()
@@ -225,90 +219,47 @@ function Home() {
     </>
   )
 }
-function Nav({ page }: any) {
+function Nav({ page }: { page: string }) {
   const { mode, username, demo, used, limits } = useApp()
-  const [open, set] = useState('')
-  useEffect(() => {
-    const close = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') set('')
-    }
-    document.addEventListener('keydown', close)
-    return () => document.removeEventListener('keydown', close)
-  }, [])
   return (
     <header>
-      {open && <div className="backdrop" onClick={() => set('')} />}
       <div className="wrap nav">
-        <a className="logo" href="#home" onClick={() => set('')}>
-          <img src="/mark.svg" />
+        <a className="logo" href="#home" aria-label="RAGRE v2 overview">
+          <img src="/mark.svg" alt="" />
           RAGRE <span>v2</span>
         </a>
-        <nav className={open === 'nav' ? 'open' : ''}>
-          {pages.map(([id, title]) => (
-            <a
-              key={id}
-              aria-current={page === id ? 'page' : undefined}
-              href={'#' + id}
-              onClick={() => set('')}
-            >
-              {title}
-            </a>
-          ))}
-        </nav>
-        <div className="tools">
-          <a className="manual" href="#manual" aria-label="Manual" onClick={() => set('')}>
-            <BookOpen size={18} />
-            <span>Manual</span>
-          </a>
-          {demo && mode === 'github' ? (
-            <a className="btn primary" href="/auth/login">
-              Sign in
-            </a>
-          ) : (
-            <button
-              className="account"
-              aria-expanded={open === 'account'}
-              onClick={() => set(open === 'account' ? '' : 'account')}
-            >
-              <i />
-              {username || (demo ? 'Demo' : 'Local')}
-              <ChevronDown size={15} />
-            </button>
-          )}
-          <button
-            className="mobile"
-            aria-label="Menu"
-            aria-expanded={open === 'nav'}
-            onClick={() => set(open === 'nav' ? '' : 'nav')}
-          >
-            {open === 'nav' ? <X /> : <Menu />}
-          </button>
-        </div>
-        {open === 'account' && (
-          <section className="dropdown">
+        <StaggeredMenu items={pages} current={'#' + page}>
+          <span className="sm-avatar" aria-hidden="true">
+            <CircleUserRound size={23} />
+            <i />
+          </span>
+          <div>
             <b>{username || (demo ? 'Public demo' : 'Local workspace')}</b>
-            <p>
+            <small>
               {demo
                 ? 'Read-only access'
                 : mode === 'none'
                   ? 'Single-user mode · No daily quota'
                   : used + ' / ' + limits.runs + ' jobs today'}
-            </p>
-            <a href="#manual" onClick={() => set('')}>
-              Open manual →
+            </small>
+          </div>
+          {demo && mode === 'github' && (
+            <a className="btn primary" href="/auth/login">
+              Sign in
             </a>
-            {username && (
-              <button
-                onClick={async () => {
-                  await api('logout', {})
-                  location.reload()
-                }}
-              >
-                Sign out
-              </button>
-            )}
-          </section>
-        )}
+          )}
+          {username && (
+            <button
+              className="sm-logout"
+              onClick={async () => {
+                await api('logout', {})
+                location.reload()
+              }}
+            >
+              <LogOut size={16} /> Sign out
+            </button>
+          )}
+        </StaggeredMenu>
       </div>
     </header>
   )

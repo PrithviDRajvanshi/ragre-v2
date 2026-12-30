@@ -74,12 +74,9 @@ a {
 button,
 .btn,
 .link,
-.manual,
 .runname,
 .logo,
-.tools,
 .actions,
-.account,
 .badge,
 .tag,
 .metric,
@@ -135,7 +132,6 @@ header {
   z-index: 4;
 }
 .nav,
-nav,
 .line,
 .stats,
 .legend,
@@ -174,80 +170,12 @@ nav,
   padding: 2px 6px;
   letter-spacing: 0;
 }
-nav {
-  align-self: stretch;
-  gap: clamp(14px, 2.25vw, 36px);
-}
-nav a,
-.tools {
-  font-size: 14.5px;
-  color: #40534c;
-  font-weight: 500;
-}
-nav a {
-  display: grid;
-  align-items: center;
-  position: relative;
-}
-nav a[aria-current] {
-  color: var(--green);
-  font-weight: 650;
-}
-nav a[aria-current]:after {
-  content: '';
-  height: 3px;
-  background: #0d7753;
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  border-radius: 2px;
-}
-.tools {
-  gap: 22px;
-}
-.manual {
-  color: inherit;
-}
-.account {
-  padding: 7px 12px;
-  background: #f5f8f5;
-  font-weight: 550;
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  color: #28483c;
-}
 i {
   width: 7px;
   height: 7px;
   display: inline-block;
   border-radius: 50%;
   background: #169a65;
-}
-.account i {
-  box-shadow: 0 0 0 3px #e0f1e8;
-}
-.mobile {
-  display: none;
-}
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-}
-.dropdown {
-  position: absolute;
-  top: 92%;
-  right: 0;
-  padding: 20px;
-  box-shadow: 0 10px 30px #03231a15;
-  animation: rise 0.2s ease-out;
-}
-.dropdown p {
-  margin: 8px 0;
-}
-.dropdown button {
-  display: block;
-  margin-top: 12px;
 }
 main {
   padding: 30px 0;
@@ -909,9 +837,6 @@ dialog .stack {
   .nav {
     gap: 12px;
   }
-  .tools {
-    gap: 14px;
-  }
   .dashboard {
     grid-template-columns: 1.65fr 1fr;
     gap: 16px;
@@ -950,30 +875,8 @@ dialog .stack {
   }
 }
 @media (max-width: 1010px) {
-  .mobile {
-    display: inline-flex;
-  }
   .nav {
     height: 66px;
-  }
-  nav {
-    display: none;
-  }
-  nav.open {
-    display: flex;
-    flex-direction: column;
-    position: absolute;
-    top: 98%;
-    right: 0;
-    background: white;
-    padding: 16px 30px 20px;
-    box-shadow: 0 12px 30px #102a2417;
-    border-radius: 14px;
-    align-items: start;
-    animation: rise 0.22s;
-  }
-  nav a {
-    padding: 6px;
   }
   .dashboard {
     grid-template-columns: 1fr;
@@ -1031,9 +934,6 @@ dialog .stack {
   .hero p {
     font-size: 15px;
   }
-  .manual span {
-    display: none;
-  }
   .hero canvas,
   .pause {
     display: none;
@@ -1077,13 +977,6 @@ dialog .stack {
   }
   .logo img {
     width: 30px;
-  }
-  .tools {
-    gap: 11px;
-  }
-  .account {
-    padding: 6px 9px;
-    font-size: 13px;
   }
   .hero h1 {
     font-size: clamp(26px, 7vw, 36px);
